@@ -34,14 +34,17 @@ Refer to [this document](https://sequel.jeremyevans.net/rdoc/files/doc/opening_d
 require 'blackstack-db'
 
 # DB ACCESS - KEEP IT SECRET
-# Connection string to the demo database: export DATABASE_URL='postgresql://demo:<ENTER-SQL-USER-PASSWORD>@free-tier14.aws-us-east-1.cockroachlabs.cloud:26257/mysaas?sslmode=verify-full&options=--cluster%3Dmysaas-demo-6448'
+# Set the connection parameters for your PostgreSQL server.
+# These defaults can be run against a local PostgreSQL server:
+#   createdb readme_audit
+#   psql -d readme_audit -c 'CREATE EXTENSION IF NOT EXISTS "uuid-ossp";'
+#   export PGDATABASE=readme_audit
 BlackStack::PostgreSQL::set_db_params({ 
-  :db_url => '89.116.25.250', # n04
-  :db_port => '5432', 
-  :db_name => 'micro.data', 
-  :db_user => 'blackstack', 
-  :db_password => '*****',
-  :db_sslmode => 'disable',
+  :db_url => ENV.fetch('PGHOST', '127.0.0.1'), # hostname or IP address
+  :db_port => ENV.fetch('PGPORT', '5432'), 
+  :db_name => ENV.fetch('PGDATABASE', 'postgres'), 
+  :db_user => ENV.fetch('PGUSER', 'postgres'), 
+  :db_password => ENV.fetch('PGPASSWORD', ''), # use '' when no password is required
   :max_connections => 20, # optional, sets Sequel connection pool size
 })
 
@@ -50,6 +53,8 @@ DB = BlackStack::PostgreSQL.connect
 p now
 p guid
 ```
+
+`guid` calls `uuid_generate_v4()`, which requires the `uuid-ossp` extension in PostgreSQL.
 
 ## 3. Connecting CockroachDB
 
@@ -71,13 +76,13 @@ require 'blackstack-db'
 # Then, map the parameters of such a connection string here.
 # 
 BlackStack::CRDB::set_db_params({ 
-  :db_url => '7tt.cockroachlabs.cloud', 
-  :db_cluster => 'freeleadsdata-12255', # this parameter is optional. Use this when using TYPE_CRDB serverless.
-  :db_sslmode => 'verify-full',
-  :db_port => '26257', 
-  :db_name => 'defaultdb', 
-  :db_user => 'web', 
-  :db_password => '*****',
+  :db_url => ENV.fetch('CRDB_HOST', '127.0.0.1'), # hostname or IP address
+  :db_cluster => ENV['CRDB_CLUSTER'], # this parameter is optional. Use this when using TYPE_CRDB serverless.
+  :db_sslmode => ENV.fetch('CRDB_SSLMODE', 'disable'), # use 'verify-full' for secure connections
+  :db_port => ENV.fetch('CRDB_PORT', '26257'), 
+  :db_name => ENV.fetch('CRDB_NAME', 'defaultdb'), 
+  :db_user => ENV.fetch('CRDB_USER', 'root'), 
+  :db_password => ENV.fetch('CRDB_PASSWORD', ''), # use '' when no password is required
 })
 
 DB = BlackStack::CRDB.connect
@@ -88,19 +93,15 @@ p guid
 
 ## 4. Disconnecting
 
-```ruby
-BlackStack::PostgreSQL.disconnect
-```
-
-or 
+`connect` returns a [Sequel](https://sequel.jeremyevans.net/) database object. To close the connection, call `disconnect` on that object. This works for both PostgreSQL and CockroachDB.
 
 ```ruby
-BlackStack::CRDB.disconnect
+DB.disconnect
 ```
 
 ## Versioning
 
-We use [SemVer](http://semver.org/) for versioning. For the versions available, see the last [ruby gem](https://rubygems.org/gems/simple_command_line_parser). 
+We use [SemVer](http://semver.org/) for versioning. For the versions available, see the last [ruby gem](https://rubygems.org/gems/blackstack-db). 
 
 ## Authors
 
